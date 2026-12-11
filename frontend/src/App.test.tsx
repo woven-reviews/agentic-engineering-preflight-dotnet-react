@@ -21,6 +21,13 @@ describe("App", () => {
 
     expect(await screen.findByText("✅ Stack is up")).toBeInTheDocument();
     expect(screen.getByText("database: ok")).toBeInTheDocument();
+    expect(screen.getByText("WOVEN-PREFLIGHT-GREEN")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Return to Woven to unlock your assessment" }),
+    ).toHaveAttribute(
+      "href",
+      "https://scenarios.woventeams.com/preflight/passed?key=WOVEN-PREFLIGHT-GREEN",
+    );
   });
 
   it("shows the error state when the preflight check rejects", async () => {
@@ -30,5 +37,7 @@ describe("App", () => {
 
     expect(await screen.findByText("❌ Stack check failed")).toBeInTheDocument();
     expect(screen.getByText("Error: network down")).toBeInTheDocument();
+    expect(screen.queryByText("WOVEN-PREFLIGHT-GREEN")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });
