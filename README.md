@@ -32,7 +32,7 @@ button only appear on a green check.
 
 ## If it doesn't come up
 
-- **Docker not running** — start Docker Desktop and retry.
+- **Docker not running** — start Docker Desktop (or `podman machine start`) and retry.
 - **Compose `--watch` not recognized** — you need Docker Compose v2.22 or newer.
 - **Port already in use** (5173, 8080) — stop whatever's using it, or set `API_HOST_PORT` /
   `FRONTEND_HOST_PORT` before running the command above.
@@ -51,21 +51,42 @@ button only appear on a green check.
 Tear down with `docker compose --profile dev down` (add `--volumes` if you also want to drop the
 database volume).
 
-## Exporting session logs
+## Using podman
 
-When you're done, export your session log and upload it to Qualified. Run this from inside
-your AI harness, in this checkout:
+No Docker? Podman works in its place, for this preflight and for the assessment, including its
+session-log exports. Set it up once:
 
-- **Claude Code** — run the `/extract-claude-session-logs` slash command.
-- **Codex** — invoke the `extract-codex-session-logs` skill (`$extract-codex-session-logs`
-  or from the skills UI).
-- **GitHub Copilot** — invoke the `extract-copilot-session-logs` skill
-  (`$extract-copilot-session-logs` or from the skills UI).
+```bash
+brew install podman podman-compose            # Linux: your package manager's podman and podman-compose
+podman machine init --cpus 4 --memory 8192    # macOS/Windows; the 2 GB default is too small
+podman machine start
+```
 
-Each writes a `session_log_*.md` (the readable log) and a matching `*_raw_*.json` (the raw
-envelope, needed so a grader can see any images you pasted) into the repo root, then fills in
-descriptions for any pasted images automatically. Upload **both files** — the markdown is
-what gets scored, the raw envelope is what lets a human grader see the images and your actual
-output.
+Run `podman machine start` again after every reboot. Then run the preflight with
+`podman-compose`, which has no `--watch` (nothing here needs it):
 
-See the command/skill for the full set of options (e.g. exporting just one session).
+```bash
+podman-compose --profile dev up --build
+```
+
+Open the same two URLs; the green check means the same thing. Tear down with
+`podman-compose --profile dev down` (add `--volumes` to drop the database volume).
+
+## Session log extraction
+
+Manual exports run in a container under Docker or podman; no host Python installation is
+needed. The manual extractor image installs the pinned `session-log-extractors` v0.1.3
+release. Docker or podman must be running, and the first image build needs network access to
+install the library.
+
+For a manual export, invoke the Claude command or Codex/Copilot skill from this checkout's
+root. They run `scripts/export_session_logs.sh`, which builds `scripts/Dockerfile`, mounts only
+the relevant harness session data read-only, and writes exports into the checkout. The
+extractors produce JSON only, with images inline; upload only the JSON files to Qualified.
+Markdown exports and image-description steps are no longer used.
+
+Manual exports are scoped to sessions belonging to the current repository. Use `--strict`
+to restrict selection to sessions started in the checkout root. `--help` lists the
+supported options, including `--output`, explicit session selection, and
+`--tool-result-bytes`. The wrappers retain the repository's 4,096-byte result cap even
+though the library default is larger.
