@@ -32,7 +32,7 @@ button only appear on a green check.
 
 ## If it doesn't come up
 
-- **Docker not running** — start Docker Desktop and retry.
+- **Docker not running** — start Docker Desktop (or `podman machine start`) and retry.
 - **Compose `--watch` not recognized** — you need Docker Compose v2.22 or newer.
 - **Port already in use** (5173, 8080) — stop whatever's using it, or set `API_HOST_PORT` /
   `FRONTEND_HOST_PORT` before running the command above.
@@ -50,6 +50,27 @@ button only appear on a green check.
 
 Tear down with `docker compose --profile dev down` (add `--volumes` if you also want to drop the
 database volume).
+
+## Using podman
+
+No Docker? Podman works in its place, for this preflight and for the assessment, including its
+session-log exports. Set it up once:
+
+```bash
+brew install podman podman-compose            # Linux: your package manager's podman and podman-compose
+podman machine init --cpus 4 --memory 8192    # macOS/Windows; the 2 GB default is too small
+podman machine start
+```
+
+Run `podman machine start` again after every reboot. Then run the preflight with
+`podman-compose`, which has no `--watch` (nothing here needs it):
+
+```bash
+podman-compose --profile dev up --build
+```
+
+Open the same two URLs; the green check means the same thing. Tear down with
+`podman-compose --profile dev down` (add `--volumes` to drop the database volume).
 
 ## Session log extraction
 
